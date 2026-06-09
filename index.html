@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Raspberry Pi AI 机器人方案</title>
+  <style>
+    :root {
+      --bg: #f3efe7;
+      --paper: rgba(255, 250, 242, 0.88);
+      --paper-strong: #fffaf3;
+      --ink: #1f241f;
+      --muted: #55615b;
+      --accent: #1c7c54;
+      --accent-soft: #d8efe4;
+      --accent-2: #c96b39;
+      --line: rgba(31, 36, 31, 0.1);
+      --shadow: 0 24px 60px rgba(44, 38, 24, 0.14);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --max: 1180px;
+      --mono: "Consolas", "SFMono-Regular", monospace;
+      --sans: "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+      --serif: "Georgia", "Songti SC", serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(201, 107, 57, 0.18), transparent 28%),
+        radial-gradient(circle at top right, rgba(28, 124, 84, 0.12), transparent 22%),
+        linear-gradient(180deg, #f7f2e9 0%, #efe7d9 100%);
+      min-height: 100vh;
+    }
+
+    .page-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 10% 20%, rgba(255, 255, 255, 0.55), transparent 18%),
+        radial-gradient(circle at 84% 12%, rgba(255, 255, 255, 0.4), transparent 20%);
+      opacity: 0.9;
+    }
+
+    .wrap {
+      width: min(calc(100% - 32px), var(--max));
+      margin: 0 auto;
+    }
+
+    header.hero {
+      padding: 32px 0 20px;
+    }
+
+    .hero-shell {
+      background: linear-gradient(135deg, rgba(255, 250, 242, 0.92), rgba(245, 238, 225, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 36px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero-shell::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(120deg, rgba(28, 124, 84, 0.08), transparent 45%),
+        linear-gradient(300deg, rgba(201, 107, 57, 0.12), transparent 40%);
+      pointer-events: none;
+    }
+
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--line);
+      position: relative;
+      z-index: 1;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent), #5fb88e);
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      box-shadow: 0 12px 26px rgba(28, 124, 84, 0.28);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a,
+    .button-link {
+      text-decoration: none;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.6);
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      transition: transform 180ms ease, background 180ms ease, border-color 180ms ease;
+    }
+
+    .nav-links a:hover,
+    .button-link:hover {
+      transform: translateY(-2px);
+      background: white;
+      border-color: rgba(28, 124, 84, 0.32);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 28px;
+      padding: 32px 24px 34px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.9rem;
+      letter-spacing: 0.02em;
+    }
+
+    .hero-copy h2 {
+      margin: 18px 0 14px;
+      font-family: var(--serif);
+      font-size: clamp(2.1rem, 5vw, 4.3rem);
+      line-height: 1.04;
+      letter-spacing: -0.03em;
+    }
+
+    .hero-copy .lead {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 1.08rem;
+      line-height: 1.75;
+      max-width: 62ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 24px 0 18px;
+    }
+
+    .button-link.primary {
+      background: linear-gradient(135deg, var(--accent), #49a275);
+      color: white;
+      border-color: transparent;
+      box-shadow: 0 14px 28px rgba(28, 124, 84, 0.22);
+    }
+
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .fact {
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .fact strong {
+      display: block;
+      font-size: 1.24rem;
+      margin-bottom: 4px;
+    }
+
+    .fact span {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .hero-robot {
+      background: radial-gradient(circle at top, rgba(255,255,255,0.8), rgba(255,255,255,0.28));
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      border-radius: 28px;
+      padding: 20px;
+      display: grid;
+      place-items: center;
+      min-height: 460px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-robot::before,
+    .hero-robot::after {
+      content: "";
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(10px);
+      opacity: 0.6;
+    }
+
+    .hero-robot::before {
+      width: 180px;
+      height: 180px;
+      background: rgba(28, 124, 84, 0.16);
+      top: -24px;
+      right: -20px;
+    }
+
+    .hero-robot::after {
+      width: 120px;
+      height: 120px;
+      background: rgba(201, 107, 57, 0.16);
+      bottom: 24px;
+      left: -22px;
+    }
+
+    .robot {
+      position: relative;
+      width: min(100%, 310px);
+      aspect-ratio: 0.86;
+      animation: floaty 5s ease-in-out infinite;
+    }
+
+    .robot-head {
+      position: absolute;
+      left: 50%;
+      top: 2%;
+      transform: translateX(-50%);
+      width: 88%;
+      height: 54%;
+      background: linear-gradient(180deg, #102823, #1d433c);
+      border-radius: 26% 26% 24% 24%;
+      box-shadow: 0 24px 50px rgba(9, 25, 21, 0.32);
+      padding: 11%;
+    }
+
+    .robot-face {
+      width: 100%;
+      height: 100%;
+      border-radius: 22%;
+      background:
+        radial-gradient(circle at 50% 24%, rgba(118, 252, 194, 0.16), transparent 34%),
+        linear-gradient(180deg, #071312, #112723);
+      border: 1px solid rgba(118, 252, 194, 0.15);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .robot-face::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border-radius: 20%;
+      border: 1px solid rgba(118, 252, 194, 0.08);
+    }
+
+    .eyes {
+      display: flex;
+      gap: 22px;
+      align-items: center;
+    }
+
+    .eye {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 44% 42%, #dcfff3 0 10px, #73f4bc 11px 22px, #0f6c51 23px 100%);
+      box-shadow:
+        0 0 0 10px rgba(115, 244, 188, 0.08),
+        0 0 30px rgba(115, 244, 188, 0.38);
+      position: relative;
+      animation: blink 7s infinite;
+    }
+
+    .eye::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.9);
+      top: 16px;
+      left: 18px;
+    }
+
+    .mouth {
+      position: absolute;
+      bottom: 16%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 84px;
+      height: 18px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(115, 244, 188, 0.2), rgba(115, 244, 188, 0.75), rgba(115, 244, 188, 0.2));
+      box-shadow: 0 0 22px rgba(115, 244, 188, 0.24);
+      animation: talk 1.2s ease-in-out infinite;
+    }
+
+    .robot-neck {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      transform: translateX(-50%);
+      width: 20%;
+      height: 12%;
+      background: linear-gradient(180deg, #e9efe9, #b9ccc4);
+      border-radius: 18px;
+      z-index: -1;
+    }
+
+    .robot-body {
+      position: absolute;
+      left: 50%;
+      bottom: 4%;
+      transform: translateX(-50%);
+      width: 72%;
+      height: 36%;
+      background: linear-gradient(180deg, #f8faf7, #dce4dd);
+      border-radius: 28px 28px 36px 36px;
+      border: 1px solid rgba(17, 39, 35, 0.08);
+      box-shadow: 0 18px 30px rgba(20, 29, 22, 0.09);
+    }
+
+    .robot-body::before {
+      content: "";
+      position: absolute;
+      inset: 18px 22px auto;
+      height: 44%;
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(28,124,84,0.1), rgba(28,124,84,0.02));
+    }
+
+    .status-chip {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(17, 39, 35, 0.08);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    main {
+      padding: 18px 0 70px;
+    }
+
+    section {
+      margin-top: 22px;
+    }
+
+    .panel {
+      background: var(--paper);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+      padding: 26px;
+      backdrop-filter: blur(12px);
+    }
+
+    .section-title {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .section-title h3 {
+      margin: 0;
+      font-size: clamp(1.5rem, 3vw, 2.4rem);
+      font-family: var(--serif);
+      letter-spacing: -0.02em;
+    }
+
+    .section-title p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 58ch;
+      line-height: 1.7;
+    }
+
+    .grid-2,
+    .grid-3,
+    .grid-4 {
+      display: grid;
+      gap: 16px;
+    }
+
+    .grid-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .grid-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .grid-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+    }
+
+    .card h4 {
+      margin: 0 0 10px;
+      font-size: 1.08rem;
+    }
+
+    .card p,
+    .card li,
+    .plan p,
+    .plan li,
+    .price-row span,
+    .source-list li {
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .tag {
+      display: inline-flex;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(28, 124, 84, 0.1);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .price-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .price-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed rgba(31, 36, 31, 0.12);
+    }
+
+    .price-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .price-row strong {
+      font-size: 1rem;
+    }
+
+    .price-total {
+      margin-top: 6px;
+      padding: 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(28,124,84,0.12), rgba(201,107,57,0.1));
+      font-weight: 700;
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.62);
+      border: 1px solid var(--line);
+    }
+
+    .spec-table th,
+    .spec-table td {
+      text-align: left;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(31, 36, 31, 0.08);
+      vertical-align: top;
+      line-height: 1.65;
+    }
+
+    .spec-table th {
+      width: 20%;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.4);
+      font-weight: 700;
+    }
+
+    .spec-table tr:last-child th,
+    .spec-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .flow-step {
+      padding: 16px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.82), rgba(255,255,255,0.56));
+      border: 1px solid var(--line);
+      min-height: 150px;
+      position: relative;
+    }
+
+    .flow-step::after {
+      content: "→";
+      position: absolute;
+      right: -11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: rgba(31, 36, 31, 0.28);
+      font-size: 1.4rem;
+    }
+
+    .flow-step:last-child::after {
+      display: none;
+    }
+
+    .flow-step strong {
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .bullet-list,
+    .source-list {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .bullet-list li + li,
+    .source-list li + li {
+      margin-top: 8px;
+    }
+
+    .code-block {
+      font-family: var(--mono);
+      font-size: 0.93rem;
+      background: #19201d;
+      color: #d8f8e8;
+      border-radius: 18px;
+      padding: 18px;
+      overflow-x: auto;
+      line-height: 1.65;
+    }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .timeline .card {
+      min-height: 100%;
+    }
+
+    .quote {
+      background: linear-gradient(135deg, rgba(28,124,84,0.08), rgba(201,107,57,0.06));
+      border-radius: 20px;
+      padding: 18px;
+      color: var(--ink);
+      border: 1px solid rgba(28,124,84,0.1);
+      line-height: 1.8;
+    }
+
+    .footer-note {
+      margin-top: 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.7;
+      padding-bottom: 38px;
+    }
+
+    a.inline {
+      color: var(--accent);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    @keyframes floaty {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes blink {
+      0%, 46%, 52%, 100% { transform: scaleY(1); }
+      48%, 50% { transform: scaleY(0.08); }
+    }
+
+    @keyframes talk {
+      0%, 100% { width: 84px; opacity: 0.65; }
+      50% { width: 58px; opacity: 1; }
+    }
+
+    @media (max-width: 1040px) {
+      .hero-grid,
+      .grid-4,
+      .grid-3,
+      .timeline,
+      .flow {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .flow-step::after {
+        display: none;
+      }
+    }
+
+    @media (max-width: 760px) {
+      nav,
+      .section-title {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .hero-grid,
+      .facts,
+      .grid-3,
+      .grid-4,
+      .timeline,
+      .flow {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-shell {
+        border-radius: 28px;
+      }
+
+      .panel {
+        padding: 18px;
+        border-radius: 24px;
+      }
+
+      .hero-copy h2 {
+        font-size: 2.3rem;
+      }
+
+      .hero-robot {
+        min-height: 360px;
+      }
+
+      .spec-table,
+      .spec-table tbody,
+      .spec-table tr,
+      .spec-table th,
+      .spec-table td {
+        display: block;
+        width: 100%;
+      }
+
+      .spec-table th {
+        border-bottom: 0;
+        padding-bottom: 0;
+        background: transparent;
+      }
+
+      .spec-table td {
+        padding-top: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-glow"></div>
+  <header class="hero">
+    <div class="wrap">
+      <div class="hero-shell">
+        <nav>
+          <div class="brand">
+            <div class="brand-badge">AI</div>
+            <div>
+              <h1>Raspberry Pi AI 机器人方案页</h1>
+              <p>面向 Pi 4B 4GB 的语音 + 表情 + 视觉联网机器人</p>
+            </div>
+          </div>
+          <div class="nav-links">
+            <a href="#budget">最低成本版</a>
+            <a href="#full">完整方案</a>
+            <a href="#wiring">接线</a>
+            <a href="#software">软件架构</a>
+            <a href="#deploy">外网查看</a>
+          </div>
+        </nav>
+
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <span class="eyebrow">适配设备：Raspberry Pi 4 Model B 4GB</span>
+            <h2>把树莓派做成一个会看、会听、会说、会表达情绪的 AI 机器人。</h2>
+            <p class="lead">
+              这份页面同时给出两条落地路线：一条是尽量省钱、尽快做出能互动原型的最低成本版；
+              另一条是更完整、更像成品机器人的完整版。核心思路是让树莓派负责本地感知、状态显示、音视频输入输出，
+              通过 Wi‑Fi 调用云端或局域网大语言模型，实现连续对话、表情反馈和人物感知。
+            </p>
+            <div class="hero-actions">
+              <a class="button-link primary" href="#budget">先看最低成本版</a>
+              <a class="button-link" href="#full">直接看完整方案</a>
+              <a class="button-link" href="#deploy">查看发布方式</a>
+            </div>
+            <div class="facts">
+              <div class="fact">
+                <strong>1 台 Pi 4</strong>
+                <span>做本地语音采集、视觉感知、UI 显示和外设控制</span>
+              </div>
+              <div class="fact">
+                <strong>2 套方案</strong>
+                <span>最低成本原型版 + 更接近成品的完整版本</span>
+              </div>
+              <div class="fact">
+                <strong>3 个阶段</strong>
+                <span>先能说话，再能看人，最后再做角色感和外壳</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-robot">
+            <div class="robot">
+              <div class="robot-head">
+                <div class="robot-face">
+                  <div class="eyes">
+                    <div class="eye"></div>
+                    <div class="eye"></div>
+                  </div>
+                  <div class="mouth"></div>
+                </div>
+              </div>
+              <div class="robot-neck"></div>
+              <div class="robot-body"></div>
+            </div>
+            <div class="status-chip">状态示意：待机 / 聆听 / 思考 / 回答 / 看见有人</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <section>
+        <div class="panel">
+          <div class="section-title">
+            <h3>先说结论</h3>
+            <p>你的 Pi 4B 4GB 很适合做联网型 AI 机器人终端，不适合本地硬跑大模型本体。最优路线是“本地感知 + 远端大脑”。</p>
+          </div>
+          <div class="grid-3">
+            <div class="card">
+              <span class="tag">Pi 本地负责</span>
+              <h4>感知和表达</h4>
+              <p>屏幕眼睛、表情、麦克风监听、扬声器播报、摄像头采集、唤醒词检测、状态灯和基础动作。</p>
+            </div>
+            <div class="card">
+              <span class="tag">网络侧负责</span>
+              <h4>思考和回复</h4>
+              <p>大语言模型、多轮对话记忆、视觉理解、高质量语音合成，放到云端或你自己的局域网服务器上。</p>
+            </div>
+            <div class="card">
+              <span class="tag">设计原则</span>
+              <h4>先做闭环，不先做大全</h4>
+              <p>先让机器人实现“看见人、被叫醒、听你说、回答你、屏幕有表情”，再加外壳、动作和角色化设定。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="budget">
+        <div class="panel">
+          <div class="section-title">
+            <h3>最低成本方案</h3>
+            <p>目标是用尽量少的钱，在最短时间内做出“能对话、会显示表情、会看见人”的原型机，优先稳定、优先可跑通。</p>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <span class="tag">硬件清单</span>
+              <div class="price-box">
+                <div class="price-row"><strong>已有 Raspberry Pi 4B 4GB</strong><span>0 元，作为主控</span></div>
+                <div class="price-row"><strong>5 寸 HDMI LCD</strong><span>约 220 到 380 元</span></div>
+                <div class="price-row"><strong>USB 麦克风</strong><span>约 40 到 120 元</span></div>
+                <div class="price-row"><strong>USB 小音箱</strong><span>约 40 到 120 元</span></div>
+                <div class="price-row"><strong>Pi Camera Module 3</strong><span>约 180 到 300 元</span></div>
+                <div class="price-row"><strong>5V 3A 稳定电源</strong><span>约 50 到 90 元</span></div>
+                <div class="price-row"><strong>支架或简易外壳</strong><span>约 20 到 80 元</span></div>
+                <div class="price-total">整机估算：约 550 到 1,090 元，不含你已经拥有的树莓派</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <span class="tag">为什么这样选</span>
+              <ul class="bullet-list">
+                <li>屏幕用 HDMI，不和 CSI 摄像头抢接口，后续调试最轻松。</li>
+                <li>麦克风和扬声器先用 USB，能大幅减少音频驱动和底噪问题。</li>
+                <li>摄像头用官方 Camera Module 3，Pi 4 兼容最好，资料最全。</li>
+                <li>这套最适合先把“语音对话 + 表情 UI + 人脸检测”做起来。</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top:16px;">
+            <div class="card">
+              <h4>最低成本版能力边界</h4>
+              <p>能做：唤醒词、录音、转文字、联网问答、TTS 说话、屏幕眼睛、检测有人靠近、显示字幕和状态。</p>
+            </div>
+            <div class="card">
+              <h4>最低成本版推荐软件</h4>
+              <p>`openWakeWord` 或 `Porcupine` 负责唤醒；`whisper.cpp` 或云 ASR 负责语音识别；`Piper` 或云 TTS 负责播报。</p>
+            </div>
+            <div class="card">
+              <h4>适用场景</h4>
+              <p>先做桌面原型、展台 Demo、房间陪聊终端、实验性角色机器人，这条路线出成果最快。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="full">
+        <div class="panel">
+          <div class="section-title">
+            <h3>完整方案</h3>
+            <p>这版更接近真正的成品机器人，目标是远场拾音更好、UI 更完整、视觉感知更自然、机身更一体化。</p>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <span class="tag">完整硬件组合</span>
+              <div class="price-box">
+                <div class="price-row"><strong>Raspberry Pi 4B 4GB</strong><span>你现有设备</span></div>
+                <div class="price-row"><strong>7 寸 HDMI 或官方 Touch Display 2</strong><span>约 420 到 680 元</span></div>
+                <div class="price-row"><strong>ReSpeaker 2-Mics Pi HAT</strong><span>约 180 到 320 元</span></div>
+                <div class="price-row"><strong>或 ReSpeaker 4-Mic Array</strong><span>约 320 到 520 元</span></div>
+                <div class="price-row"><strong>功放板 + 4Ω/8Ω 喇叭</strong><span>约 80 到 220 元</span></div>
+                <div class="price-row"><strong>Pi Camera Module 3 / AI Camera</strong><span>约 180 到 650 元</span></div>
+                <div class="price-row"><strong>独立机壳 / 3D 打印头壳</strong><span>约 100 到 500 元</span></div>
+                <div class="price-row"><strong>更强供电与散热</strong><span>约 80 到 180 元</span></div>
+                <div class="price-total">整机估算：约 1,040 到 2,750 元，具体取决于屏幕、麦克风阵列和外壳</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <span class="tag">完整版重点升级</span>
+              <ul class="bullet-list">
+                <li>远场拾音更好，机器人不必贴近嘴边才能听清。</li>
+                <li>可以做“看向你”“检测有人靠近”“无人时待机”等交互状态。</li>
+                <li>音响和机身更像一体设备，不再像开发板拼装。</li>
+                <li>更适合后面加入头部舵机、状态灯、触摸传感器、角色外观。</li>
+              </ul>
+            </div>
+          </div>
+
+          <table class="spec-table" style="margin-top:16px;">
+            <tbody>
+              <tr>
+                <th>屏幕建议</th>
+                <td>如果你要最高稳定性，优先 `7 寸 HDMI`；如果你要更紧凑背挂结构，可以评估 `Touch Display 2`，但 HDMI 版本通常在混合外设时更省事。</td>
+              </tr>
+              <tr>
+                <th>麦克风建议</th>
+                <td>桌面近距离交互选 `ReSpeaker 2-Mics` 足够；要做“房间里叫它也能听见”，更建议 `4-Mic Array`。</td>
+              </tr>
+              <tr>
+                <th>摄像头建议</th>
+                <td>只做人脸检测和拍照理解，选 `Camera Module 3`；如果你想把目标检测更多放在本地，可以考虑 `AI Camera`。</td>
+              </tr>
+              <tr>
+                <th>外壳建议</th>
+                <td>第一版先用支架，等软件闭环稳定后再做 3D 打印头壳，不然很容易被外壳绑住调试效率。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="wiring">
+        <div class="panel">
+          <div class="section-title">
+            <h3>接线建议</h3>
+            <p>你的目标不是做一块“全都焊死”的板，而是先形成稳定连接组合。下面分最省心接法和完整接法。</p>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <span class="tag">最低成本接法</span>
+              <div class="code-block">Pi 4
+├─ HDMI0 → 5" or 7" LCD
+├─ CSI → Camera Module 3
+├─ USB → USB microphone
+├─ USB → USB speaker / USB sound card
+├─ Wi-Fi → LLM / ASR / TTS service
+└─ USB-C → 5V 3A power</div>
+            </div>
+
+            <div class="card">
+              <span class="tag">完整方案接法</span>
+              <div class="code-block">Pi 4
+├─ HDMI0 or DSI → LCD screen
+├─ CSI → Camera Module 3 / AI Camera
+├─ GPIO 40-pin → ReSpeaker mic HAT
+├─ 3.5mm / USB / I2S amp → speaker
+├─ Optional GPIO → status LED / button / servo
+├─ Wi-Fi → cloud or LAN LLM
+└─ USB-C → stable power + cooling</div>
+            </div>
+          </div>
+
+          <div class="quote" style="margin-top:16px;">
+            最稳的第一版组合是：`HDMI 屏 + CSI 摄像头 + USB 音频`。这样可以把屏幕、摄像头、音频三条链路分开，后面排错会轻松很多。
+          </div>
+        </div>
+      </section>
+
+      <section id="software">
+        <div class="panel">
+          <div class="section-title">
+            <h3>软件架构</h3>
+            <p>软件上建议把机器人拆成几个清晰模块：界面、感知、对话、记忆、播报。Pi 只做边缘终端，避免它既跑大模型又跑 UI。</p>
+          </div>
+
+          <div class="flow">
+            <div class="flow-step">
+              <strong>1. 待机监听</strong>
+              <p>本地运行 VAD 与唤醒词，检测“开始对话”的时机，并让屏幕保持待机眼神动画。</p>
+            </div>
+            <div class="flow-step">
+              <strong>2. 录音识别</strong>
+              <p>用户说话后开始录音，本地 `whisper.cpp` 或远端 ASR 转成文本。</p>
+            </div>
+            <div class="flow-step">
+              <strong>3. 发送大模型</strong>
+              <p>携带角色设定、上下文和视觉信息，把用户文本发送给 LLM。</p>
+            </div>
+            <div class="flow-step">
+              <strong>4. 生成表情与语音</strong>
+              <p>根据回答情绪切换眼睛、嘴型、屏幕状态，同时产出 TTS 音频。</p>
+            </div>
+            <div class="flow-step">
+              <strong>5. 播报与记忆</strong>
+              <p>扬声器播报回复，屏幕显示字幕，并把关键对话存入本地记忆。</p>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top:16px;">
+            <div class="card">
+              <h4>Pi 端进程</h4>
+              <ul class="bullet-list">
+                <li>`ui-service`：全屏眼睛、表情、状态、字幕</li>
+                <li>`audio-service`：录音、播放、唤醒词、VAD</li>
+                <li>`vision-service`：人脸检测、截帧、视觉状态</li>
+                <li>`brain-client`：调用 LLM / ASR / TTS API</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h4>推荐软件技术</h4>
+              <ul class="bullet-list">
+                <li>前端 UI：`Python + Pygame` 或 `Electron / 浏览器全屏页面`</li>
+                <li>语音识别：`whisper.cpp` 或云 ASR</li>
+                <li>唤醒词：`openWakeWord` / `Porcupine`</li>
+                <li>语音合成：`Piper` / 云 TTS</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h4>联网模型建议</h4>
+              <ul class="bullet-list">
+                <li>如果你要效果优先，用云端大模型。</li>
+                <li>如果你要私有化，可以接你自己的局域网服务器。</li>
+                <li>Pi 4 更适合做前端机器人，不适合本地硬扛多模态主模型。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="panel">
+          <div class="section-title">
+            <h3>项目目录建议</h3>
+            <p>如果你接下来要真的开始写代码，下面这个目录结构够清楚，也适合以后拆成本地服务加远端服务。</p>
+          </div>
+          <div class="code-block">robot-assistant/
+├─ ui/
+│  ├─ assets/
+│  ├─ expressions/
+│  └─ app.py
+├─ audio/
+│  ├─ wakeword/
+│  ├─ stt/
+│  ├─ tts/
+│  └─ audio_service.py
+├─ vision/
+│  ├─ camera_service.py
+│  └─ detectors/
+├─ brain/
+│  ├─ llm_client.py
+│  ├─ memory.py
+│  └─ prompts/
+├─ config/
+│  └─ settings.yaml
+├─ scripts/
+│  ├─ start.sh
+│  └─ setup.sh
+└─ logs/</div>
+        </div>
+      </section>
+
+      <section>
+        <div class="panel">
+          <div class="section-title">
+            <h3>实施节奏</h3>
+            <p>别一次性追求“外壳 + 动作 + AI + 表情”全齐。更稳的是按四周节奏逐步闭环。</p>
+          </div>
+          <div class="timeline">
+            <div class="card">
+              <span class="tag">第 1 周</span>
+              <h4>把对话跑通</h4>
+              <p>先完成麦克风录音、联网问答、扬声器播报，屏幕只显示简单状态即可。</p>
+            </div>
+            <div class="card">
+              <span class="tag">第 2 周</span>
+              <h4>把表情做起来</h4>
+              <p>加入眼睛、待机动画、聆听中、思考中、说话中四种状态，开始像机器人。</p>
+            </div>
+            <div class="card">
+              <span class="tag">第 3 周</span>
+              <h4>加摄像头感知</h4>
+              <p>检测有人靠近、是否面对屏幕、是否长时间无人，然后切换待机策略和注视表现。</p>
+            </div>
+            <div class="card">
+              <span class="tag">第 4 周</span>
+              <h4>做机身和角色感</h4>
+              <p>优化声音、外壳、面部风格、语气人设、开机引导和记忆机制，开始接近产品感。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="panel">
+          <div class="section-title">
+            <h3>采购优先级</h3>
+            <p>如果你不想一次买齐，可以按这个顺序买，始终保证每一步都能形成可用提升。</p>
+          </div>
+          <div class="grid-4">
+            <div class="card">
+              <h4>第一批</h4>
+              <p>屏幕、电源、摄像头。这样先把“脸”和“眼睛”做出来。</p>
+            </div>
+            <div class="card">
+              <h4>第二批</h4>
+              <p>麦克风、扬声器。这样机器人开始能听会说。</p>
+            </div>
+            <div class="card">
+              <h4>第三批</h4>
+              <p>阵列麦或更好的音频板。这样交互距离和清晰度提升。</p>
+            </div>
+            <div class="card">
+              <h4>第四批</h4>
+              <p>外壳、舵机、灯效、按钮。这样才开始有真正“机器人感”。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="panel">
+          <div class="section-title">
+            <h3>资料来源与兼容点</h3>
+            <p>下面这些是这次核对过的关键资料，方便你后面买件或安装时回查。</p>
+          </div>
+          <ul class="source-list">
+            <li><a class="inline" href="https://www.raspberrypi.com/products/raspberry-pi-4-model-b/specifications/" target="_blank" rel="noreferrer">Raspberry Pi 4 官方规格</a>：确认 Pi 4 推荐使用 5V 3A 供电。</li>
+            <li><a class="inline" href="https://www.raspberrypi.com/documentation/accessories/camera.html" target="_blank" rel="noreferrer">官方 Camera 文档</a>：确认 Pi 4 可用标准 15-pin CSI 摄像头连接线。</li>
+            <li><a class="inline" href="https://www.raspberrypi.com/products/camera-module-3/" target="_blank" rel="noreferrer">Camera Module 3 页面</a>：官方 12MP 自动对焦摄像头。</li>
+            <li><a class="inline" href="https://www.raspberrypi.com/documentation/accessories/ai-camera.html" target="_blank" rel="noreferrer">AI Camera 文档</a>：可做更低延迟本地视觉 AI。</li>
+            <li><a class="inline" href="https://www.raspberrypi.com/documentation/accessories/touch-display-2.html" target="_blank" rel="noreferrer">Touch Display 2 文档</a>：确认与 Pi 4 的兼容性。</li>
+            <li><a class="inline" href="https://wiki.seeedstudio.com/ReSpeaker_2_Mics_Pi_HAT/" target="_blank" rel="noreferrer">ReSpeaker 2-Mics Pi HAT 文档</a>：双麦方案。</li>
+            <li><a class="inline" href="https://wiki.seeedstudio.com/ReSpeaker_4_Mic_Array_for_Raspberry_Pi/" target="_blank" rel="noreferrer">ReSpeaker 4-Mic Array 文档</a>：四麦阵列方案。</li>
+            <li><a class="inline" href="https://github.com/ggml-org/whisper.cpp" target="_blank" rel="noreferrer">whisper.cpp</a>：轻量本地语音识别。</li>
+            <li><a class="inline" href="https://github.com/OHF-Voice/piper1-gpl" target="_blank" rel="noreferrer">Piper TTS</a>：本地语音合成。</li>
+            <li><a class="inline" href="https://github.com/dscripka/openWakeWord" target="_blank" rel="noreferrer">openWakeWord</a>：开源唤醒词方案。</li>
+            <li><a class="inline" href="https://picovoice.ai/docs/quick-start/porcupine-raspberrypi/" target="_blank" rel="noreferrer">Porcupine for Raspberry Pi</a>：商业级唤醒词方案。</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="deploy">
+        <div class="panel">
+          <div class="section-title">
+            <h3>怎么让它能在外网直接查看</h3>
+            <p>我已经把页面做成单文件 `index.html`。接下来你只要把它丢到任意静态托管，就能直接公网访问。</p>
+          </div>
+
+          <div class="grid-3">
+            <div class="card">
+              <span class="tag">最快</span>
+              <h4>Cloudflare Pages</h4>
+              <p>新建一个空项目，把这个 `index.html` 上传进去即可。优点是免费、快、域名和 CDN 方便。</p>
+            </div>
+            <div class="card">
+              <span class="tag">最常见</span>
+              <h4>GitHub Pages</h4>
+              <p>把当前目录推到 GitHub 仓库，开启 Pages，根目录发布即可。适合长期维护和版本管理。</p>
+            </div>
+            <div class="card">
+              <span class="tag">最省事</span>
+              <h4>Vercel / Netlify</h4>
+              <p>拖拽整个目录上传就能出一个公网地址。对这种单页面静态站特别方便。</p>
+            </div>
+          </div>
+
+          <div class="quote" style="margin-top:16px;">
+            当前文件路径：<code>C:\Users\99274\OneDrive\文档\鬼畜修仙传\index.html</code><br>
+            如果你要，我下一步可以继续直接帮你做两件事里的任意一件：<br>
+            1. 把这页改成更像“产品提案/采购单”的版本。<br>
+            2. 继续帮你把它发布到 GitHub Pages 或其他外网托管。
+          </div>
+        </div>
+      </section>
+
+      <p class="footer-note">
+        页面已按手机和桌面双端适配，适合直接发给别人看，也适合作为后续机器人项目的采购与实施基线。
+      </p>
+    </div>
+  </main>
+</body>
+</html>
